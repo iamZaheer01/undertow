@@ -1,62 +1,21 @@
-import { Chart, layout, placeMissed } from "./chart.js";
+// The case desk: a day's cases on the left, one case on the right.
+import { Chart, layout } from "./chart.js";
+import { $, DAY, KIND, PATTERN, SHORT, count, h, picture, replayer, svg, usd, when } from "./common.js";
+import { store } from "./store.js";
 
-// ---------- small helpers ----------
-const $ = (id) => document.getElementById(id);
-function h(tag, props = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k === "value") e.value = v;
-    else e.setAttribute(k, v === true ? "" : v);
-  }
-  e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
-  return e;
-}
-const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-const usd = (x) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: x < 10 ? 2 : 0 }).format(x);
-const format = (options) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
-const DAY = format({ weekday: "short", day: "numeric", month: "short", year: "numeric" });
-const SHORT = format({ day: "numeric", month: "short" });
-const CLOCK = format({ hour: "2-digit", minute: "2-digit" });
 const HERE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const when = (minute) => { const d = new Date(minute * 60000); return `${SHORT.format(d)}, ${CLOCK.format(d)}`; };
-const PATTERN = { fan_out: "One account paid many", fan_in: "Many accounts paid one", loop: "Money went in a loop", both: "Collected and paid out" };
 const STATUS = { open: "Open", review: "In review", reported: "Suspicious", cleared: "No concern" };
-const KIND = {
-  cycle: "the money goes in a circle",
-  "fan-in": "many accounts pay one",
-  "fan-out": "one account pays many",
-  "gather-scatter": "many accounts pay one, which pays many others",
-  "scatter-gather": "one account pays many, which all pay one",
-  bipartite: "one group of accounts pays another group",
-  stack: "money moves through layers of accounts",
-  random: "money hops from account to account",
-};
 const closed = (s) => s === "reported" || s === "cleared";
 const SHOW = { all: ["All", () => true], open: ["Open", (s) => s === "open"], review: ["Review", (s) => s === "review"], closed: ["Closed", closed] };
 const wide = matchMedia("(min-width: 60.01rem)");
-
-async function api(path, body) {
-  let r;
-  try {
-    r = await fetch(`api/${path}`, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  } catch {
-    throw new Error("The desk server is not answering. Check that it is still running, then try again.");
-  }
-  if (!r.ok) {
-    const detail = (await r.json().catch(() => ({}))).detail;
-    throw new Error(typeof detail === "string" ? detail : `The server refused that (error ${r.status}).`);
-  }
-  return r.json();
-}
+const notes = new Map(); // notes typed but not saved yet, so looking at another case does not lose them
 
 // ---------- state: the address bar holds the day, the case and the filter ----------
 let days = [];
 let queue = [];
 let current = null; // the open case, with what the screen is showing of it
 let chart = null;
-let timer = null;
+let film = null; // the replay
 const url = () => Object.fromEntries(new URLSearchParams(location.search));
 function go(change, replace) {
   const next = { ...url(), ...change };
@@ -81,7 +40,7 @@ async function route(force) {
     queue = [];
     $("queue").replaceChildren(...Array.from({ length: 8 }, () => h("div", { class: "bone bone--row" })));
     try {
-      const got = await api(`cases?day=${day}`);
+      const got = await store.queue(day);
       if (mine !== turn) return;
       queue = got;
     } catch (e) {
@@ -134,10 +93,10 @@ function mark() {
 
 // ---------- one case ----------
 async function openCase(id, mine) {
-  pause();
+  film?.pause();
   $("case").replaceChildren(h("div", { class: "bone bone--head" }), h("div", { class: "bone bone--map" }), h("div", { class: "bone bone--side" }));
   try {
-    const c = await api(`cases/${encodeURIComponent(id)}`);
+    const c = await store.one(id);
     if (mine !== turn) return;
     c.at = layout(c.accounts.length, c.hub, c.transfers, c.pattern === "loop");
     current = { ...c, upTo: c.transfers.length, picked: null, answer: null };
@@ -155,9 +114,8 @@ function drawCase() {
   const first = new Date(c.transfers[0][0] * 60000), last = new Date(c.transfers.at(-1)[0] * 60000);
   const period = SHORT.format(first) === SHORT.format(last) ? SHORT.format(first) : `${SHORT.format(first)} to ${SHORT.format(last)}`;
   const fact = (name, value) => h("div", {}, h("dt", {}, name), h("dd", {}, value));
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `Map of ${count(c.accounts.length, "account")} and ${count(c.transfers.length, "payment")}. The same payments are listed in the table below.`);
+  const map = svg(`Map of ${count(c.accounts.length, "account")} and ${count(c.transfers.length, "payment")}. Use the arrow keys to move between accounts. The same payments are listed in the table below.`);
+  const button = h("button", { type: "button", class: "btn", id: "play", onclick: () => film.toggle() }, "Replay");
   $("case").replaceChildren(
     h("header", { class: "case__head" },
       h("div", {},
@@ -168,11 +126,11 @@ function drawCase() {
     h("div", { class: "main" },
       h("div", {},
         h("figure", { class: "chart" },
-          h("div", { class: "chart__map" }, svg),
+          h("div", { class: "chart__map" }, map),
           h("div", { class: "time" },
-            h("button", { type: "button", class: "btn", id: "play", onclick: play }, "Replay"),
+            button,
             h("output", { id: "now", for: "upto" }),
-            h("input", { type: "range", id: "upto", name: "upto", min: 1, max: c.transfers.length, value: c.upTo, "aria-label": "Show payments up to this one", oninput: (e) => { pause(); c.upTo = Number(e.target.value); drawMap(); } }))),
+            h("input", { type: "range", id: "upto", name: "upto", min: 1, max: c.transfers.length, value: c.upTo, "aria-label": "Show payments up to this one", oninput: (e) => { film.pause(); c.upTo = Number(e.target.value); drawMap(true); } }))),
         h("ul", { class: "legend", id: "legend" })),
       h("section", { class: "pays", id: "pays", "aria-labelledby": "pays-title" })),
     h("div", { class: "side" },
@@ -186,7 +144,8 @@ function drawCase() {
           h("h2", { id: "against-title" }, "What counted against it"),
           h("ul", { class: "why" }, c.why.against.map((r) => h("li", {}, r.text)))),
         h("section", { class: "panel", id: "past", "aria-labelledby": "past-title" }))));
-  chart = new Chart(svg, pick);
+  chart = new Chart(map, pick);
+  film = replayer(c, () => drawMap(true), button);
   drawMap();
   drawDecision();
 }
@@ -194,32 +153,24 @@ function drawCase() {
 function pick(i) { current.picked = i; drawMap(); }
 
 // ---------- the map, its clock and the payments ----------
-function drawMap() {
-  const c = current, a = c.answer;
-  let { accounts, at } = c, missedPays = [];
-  if (a?.ring) {
-    // The ring is numbered separately, so match its accounts to the ones on the map.
-    const known = new Map(accounts.map((n, i) => [n, i]));
-    accounts = [...accounts];
-    for (const n of a.ring.accounts) if (!known.has(n)) { known.set(n, accounts.length); accounts.push(n); }
-    const to = a.ring.accounts.map((n) => known.get(n));
-    missedPays = a.ring.transfers.filter((_, i) => !a.ring.shown[i]).map(([t, s, d, x]) => [t, to[s], to[d], x]);
-    at = placeMissed(at, accounts.slice(c.accounts.length).map((_, i) => c.accounts.length + i), missedPays);
-  }
-  const late = new Set(c.added);
-  chart.show({ accounts, at, hub: c.hub, pays: c.transfers, later: late, bad: a && new Set(a.laundering), missedFrom: c.accounts.length, missedPays },
-    { upTo: c.upTo, picked: c.picked });
+function drawMap(clockOnly) {
+  const c = current, a = c.answer, all = picture(c, a);
+  chart.show(all, { upTo: c.upTo, picked: c.picked, flow: c.playing });
   const moved = c.transfers.slice(0, c.upTo).reduce((s, p) => s + p[3], 0);
   $("now").textContent = `${when(c.transfers[c.upTo - 1][0])}: ${c.upTo} of ${count(c.transfers.length, "payment")}, ${usd(moved)} moved`;
   $("upto").value = c.upTo;
+  if (clockOnly) { // leave the table alone, so nobody loses their place in it
+    $("pays").querySelectorAll("tr[data-i]").forEach((r) => r.classList.toggle("ahead", Number(r.dataset.i) >= c.upTo));
+    return;
+  }
 
   const key = (cls, text) => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", "28"); svg.setAttribute("height", "10"); svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = cls === "depth" ? '<rect class="depth" width="28" height="10" rx="3" style="fill-opacity:.4"/>' : `<g class="edge ${cls}"><path d="M0 5H28" stroke-width="2"/></g>`;
-    return h("li", {}, svg, text);
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    line.setAttribute("width", "28"); line.setAttribute("height", "10"); line.setAttribute("aria-hidden", "true");
+    line.innerHTML = cls === "depth" ? '<rect class="depth" width="28" height="10" rx="3" style="fill-opacity:.4"/>' : `<g class="edge ${cls}"><path d="M0 5H28" stroke-width="2"/></g>`;
+    return h("li", {}, line, text);
   };
-  const missedAny = missedPays.length > 0, seenBad = a?.laundering.length > 0;
+  const missedAny = all.missedPays.length > 0, late = all.later, seenBad = a?.laundering.length > 0;
   $("legend").replaceChildren(...[
     key("depth", "Deeper where more money passed"),
     !a && late.size > 0 && late.size < c.transfers.length && key("", "Known when the case opened"),
@@ -228,7 +179,7 @@ function drawMap() {
     a && key("edge--quiet", "Ordinary payment"),
     missedAny && key("edge--bad edge--missed", "Part of the ring this case missed"),
   ].filter(Boolean));
-  drawPayments(accounts);
+  drawPayments(all.accounts);
 }
 
 function drawPayments(accounts) {
@@ -248,35 +199,17 @@ function drawPayments(accounts) {
   $("pays").replaceChildren(...[
     h("div", { class: "pays__head" },
       h("h2", { id: "pays-title" }, p === null ? "Payments" : `Account ${accounts[p].split("_").pop()}`),
-      p === null ? h("p", { class: "small" }, "Pick an account here or on the map to see only its payments.")
+      p === null ? h("p", { class: "small" }, `Pick an account here or on the map to see only its payments.${c.added.length ? ` ${c.added.length} of these joined after the case was opened.` : ""}`)
         : h("p", { class: "small" }, said.length ? `In this case it ${said.join(" and ")}.` : "This account is part of the ring, but the case has none of its payments."),
       p !== null && h("button", { type: "button", class: "btn", onclick: () => { pick(null); $("pays").querySelector(".text-btn")?.focus(); } }, "Show all payments")),
     list.length > 0 && h("table", {},
       h("thead", {}, h("tr", {}, ["Time", "From", "To", "Amount"].map((t) => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, list.map(([i, t, s, d, x]) => h("tr", { class: i >= c.upTo && "ahead" },
+      h("tbody", {}, list.map(([i, t, s, d, x]) => h("tr", { "data-i": i, class: i >= c.upTo && "ahead" },
         h("td", { class: "mono" }, when(t)),
         h("td", {}, name(s), bank(s)),
         h("td", {}, name(d), bank(d), bad.has(i) && h("span", { class: "tag tag--review" }, "Laundering")),
         h("td", {}, usd(x)))))),
   ].filter(Boolean));
-}
-
-function pause() {
-  clearInterval(timer);
-  timer = null;
-  if ($("play")) $("play").textContent = "Replay";
-}
-function play() {
-  if (timer) return pause();
-  const c = current;
-  if (c.upTo >= c.transfers.length) c.upTo = 1;
-  drawMap();
-  $("play").textContent = "Pause";
-  timer = setInterval(() => {
-    c.upTo += 1;
-    drawMap();
-    if (c.upTo >= c.transfers.length) pause();
-  }, Math.max(120, Math.min(700, 7000 / c.transfers.length)));
 }
 
 // ---------- the decision ----------
@@ -289,15 +222,16 @@ function drawDecision() {
     failed.textContent = "";
     buttons.forEach((b) => { b.disabled = true; });
     try {
-      const got = await api(`cases/${c.id}/decision`, { status, note: $("note")?.value || "" });
+      const got = await store.decide(c.id, status, $("note")?.value || "");
       Object.assign(c, got);
+      notes.delete(c.id);
       if (!closed(status)) c.answer = null;
       const row = queue.find((q) => q.id === c.id);
       const day = days.find((d) => d.day === c.day);
       if (row) row.status = status;
       if (day && row) day.closed = queue.filter((q) => closed(q.status)).length;
       if (current !== c) return drawQueue();
-      drawDecision(); drawMap(); drawQueue();
+      drawDecision(); drawMap(); drawQueue(); drawKeep();
       $("decide").querySelector("h2").focus();
     } catch (e) {
       failed.textContent = `Not saved. ${e.message}`;
@@ -311,7 +245,7 @@ function drawDecision() {
       title(c.status === "review" ? "You are reviewing this" : "Your decision"),
       h("form", { onsubmit: (e) => e.preventDefault() },
         h("label", { for: "note" }, "Note (optional)"),
-        h("textarea", { id: "note", name: "note", maxlength: 2000, autocomplete: "off" }),
+        h("textarea", { id: "note", name: "note", maxlength: 2000, autocomplete: "off", value: notes.get(c.id), oninput: (e) => notes.set(c.id, e.target.value) }),
         h("div", { class: "actions" },
           button("Close as suspicious", () => save("reported"), "btn--primary"),
           button("Close, no concern", () => save("cleared")),
@@ -324,7 +258,7 @@ function drawDecision() {
       c.answer ? verdict(c) : h("p", { class: "small" }, "This is synthetic data, so the truth is known. A real bank would never get to see it."),
       h("div", { class: "actions" },
         !c.answer && button("Show the truth", async () => {
-          try { c.answer = await api(`cases/${c.id}/answer`); if (current === c) { drawDecision(); drawMap(); $("decide").querySelector("h2").focus(); } } catch (e) { failed.textContent = e.message; }
+          try { c.answer = await store.answer(c.id); if (current === c) { film.pause(); c.upTo = c.transfers.length; c.picked = null; drawDecision(); drawMap(); $("decide").querySelector("h2").focus(); } } catch (e) { failed.textContent = e.message; }
         }, "btn--primary"),
         next && button("Next open case", () => go({ case: next.id }).then(() => scrollTo(0, 0)), c.answer ? "btn--primary" : ""),
         button("Reopen", () => save("open"))),
@@ -358,14 +292,27 @@ $("day-next").addEventListener("click", () => step(1));
 addEventListener("popstate", () => route());
 wide.addEventListener("change", () => days.length && route());
 
+// Without the server, decisions live in this browser. Say so, and let people wipe them.
+function drawKeep(sure) {
+  if (!store.local) return $("keep").replaceChildren("Decisions are saved by the desk server on this computer.");
+  const some = store.decided() > 0;
+  const act = (text, run) => h("button", { type: "button", class: "text-btn", onclick: run }, text);
+  $("keep").replaceChildren(...[
+    sure ? "This removes every decision and note." : "Your decisions stay in this browser.",
+    some && !sure && act("Clear them", () => { drawKeep(true); $("keep").querySelector("button").focus(); }),
+    sure && act("Clear all", async () => { store.clear(); notes.clear(); current = null; await start(); drawKeep(); }),
+    sure && act("Keep them", () => { drawKeep(); $("keep").querySelector("button")?.focus(); }),
+  ].filter(Boolean));
+}
+
 async function start() {
   $("queue").replaceChildren(...Array.from({ length: 8 }, () => h("div", { class: "bone bone--row" })));
   try {
-    const got = await api("days");
+    const got = await store.days();
     days = got.days;
-    $("about").textContent = `${got.about.set} data, synthetic`;
+    drawKeep();
     $("day").replaceChildren(...days.map((d) => h("option", { value: d.day }, DAY.format(new Date(`${d.day}T00:00Z`)))));
-    await route();
+    await route(true);
   } catch (e) {
     $("queue").replaceChildren(broken(e, start));
   }

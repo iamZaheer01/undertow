@@ -1,11 +1,12 @@
 """Run the desk on one dataset and save its cases for the case screen.
 
-python -m undertow.export LI-Medium 16
+python -m undertow.export LI-Medium
 
 The answers go in their own table, so the screen can show a case without giving them away.
 """
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import tomllib
@@ -13,7 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import data, features, grow, rank, reasons, replay
+from . import data, grow, rank, reasons, replay
+from .cases import DAY
 
 SCHEMA = """
 CREATE TABLE cases (id TEXT PRIMARY KEY, day TEXT, place INTEGER, pattern TEXT, hub TEXT, accounts INTEGER,
@@ -57,28 +59,29 @@ def answer(t, case, ring_rows):
 def main():
     ap = argparse.ArgumentParser(prog="undertow.export")
     ap.add_argument("set")
-    ap.add_argument("last_day", type=int)
     ap.add_argument("--out", default="data/cases.db")
     a = ap.parse_args()
     cfg = tomllib.loads(Path("config.toml").read_text(encoding="utf-8"))
     raw = f"data/raw/{a.set}"
-    t = data.load(f"{raw}_Trans.csv", f"{raw}_Patterns.txt", f"2022-09-{a.last_day:02d}")
+    t = data.load(f"{raw}_Trans.csv", f"{raw}_Patterns.txt", data.last_day(a.set, cfg))
+    rank.warn_if_seen(a.set, cfg)
     print(f"{len(t):,} transfers loaded", flush=True)
     models = rank.models(cfg["cases"]["model"])
-    desk, first = replay.Desk(t, cfg), []
+    desk, first, counts = replay.Desk(t, cfg), [], []
     for day, found in replay.days(t, cfg):
         chosen = desk.evening(day, found, rank.score_day(t, day, found, cfg))
         picked = [found[i] for i in chosen]
         if picked:
-            why = reasons.explain(models, features.table(t, day, picked))
+            why = reasons.explain(models, t, day, picked)
             first += [(day, i + 1, c, w) for i, (c, w) in enumerate(zip(picked, why, strict=True))]
         date = np.datetime64(int(day), "D")
+        counts.append({"day": str(date), "payments": int((t.ts // DAY == day).sum()), "possible": len(found)})
         print(f"{date}: {len(found):,} possible cases, {len(picked)} opened", flush=True)
-    save(Path(a.out), a.set, t, first, desk.opened)
+    save(Path(a.out), a.set, t, first, desk.opened, counts, rank.seen_in_training(a.set, cfg))
     print(f"{len(first)} cases saved to {a.out}")
 
 
-def save(out, name, t, first, opened):
+def save(out, name, t, first, opened, counts=(), trained=False):
     listed = np.flatnonzero(t.ring >= 0)
     ring_rows = {int(r): listed[t.ring[listed] == r] for r in np.unique(t.ring[listed])}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -86,6 +89,7 @@ def save(out, name, t, first, opened):
     fresh.unlink(missing_ok=True)
     db = sqlite3.connect(fresh)
     db.executescript(SCHEMA)
+    print_of = hashlib.sha256(name.encode())  # changes when the cases change, so old decisions cannot stick
     for (day, place, at_opening, why), case in zip(first, opened, strict=True):
         date = np.datetime64(int(day), "D")
         key = f"{str(date)[5:7]}{str(date)[8:10]}-{place:02d}"
@@ -98,9 +102,11 @@ def save(out, name, t, first, opened):
         db.execute("INSERT INTO cases VALUES (?,?,?,?,?,?,?,?,?)", (
             key, str(date), place, pattern_of(case.rules), str(t.accounts[hub]), len(ids), len(case.rows),
             float(t.usd[case.rows].sum()), json.dumps(body)))
+        print_of.update(f"{key} {body['accounts']} {body['transfers']}".encode())
         db.execute("INSERT INTO answers VALUES (?,?)", (key, json.dumps(answer(t, case, ring_rows))))
     db.execute("INSERT INTO about VALUES (?)", (json.dumps(
-        {"set": name, "transfers": len(t), "accounts": len(t.accounts), "rings": len(ring_rows)}),))
+        {"set": name, "transfers": len(t), "accounts": len(t.accounts), "trained": trained,
+         "export": print_of.hexdigest()[:16], "days": list(counts)}),))
     db.commit()
     db.close()
     fresh.replace(out)

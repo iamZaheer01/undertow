@@ -1,9 +1,9 @@
 # Every threshold lives here. Never tune them on data kept for a final test.
 
 [data]
-# After this day normal activity stops: 655 of the 1,108 later transfers are laundering,
+# After this day normal activity stops. In HI-Small 655 of the 1,108 later transfers are laundering,
 # against about 1 in 1,000 before. The date would give the answer away, so they are dropped.
-last_day = "2022-09-10"
+last_day = { Small = "2022-09-10", Medium = "2022-09-16" }
 
 [fan_in]              # many accounts paying one account
 window_hours = 96

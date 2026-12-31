@@ -6,6 +6,7 @@ The model learns, for each case, how much of a laundering ring it would show an 
 """
 
 import argparse
+import json
 import tomllib
 from pathlib import Path
 
@@ -60,7 +61,7 @@ def main():
     cfg = tomllib.loads(Path(a.config).read_text(encoding="utf-8"))
     parts = []
     for name in a.sets:
-        t = data.load(f"data/raw/{name}_Trans.csv", f"data/raw/{name}_Patterns.txt", cfg["data"]["last_day"])
+        t = data.load(f"data/raw/{name}_Trans.csv", f"data/raw/{name}_Patterns.txt", data.last_day(name, cfg))
         parts.append(examples(t, cfg))
         print(f"{name}: {len(parts[-1][1]):,} cases, {int((parts[-1][1] > 0).sum()):,} show part of a ring")
     models = train(np.vstack([p[0] for p in parts]), np.concatenate([p[1] for p in parts]))
@@ -68,6 +69,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     for i, m in enumerate(models):
         m.save_model(folder / f"seed{i}.txt")
+    (folder / "trained_on.json").write_text(json.dumps(a.sets))
     gain = np.mean([m.feature_importance("gain") for m in models], 0)
     print("What it looks at:", ", ".join(f"{features.NAMES[i]} {gain[i] / gain.sum():.0%}"
                                           for i in np.argsort(-gain)[:10]))

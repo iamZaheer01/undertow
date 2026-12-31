@@ -37,7 +37,7 @@ def main():
         print(f"[{step}: {now - clock:.1f} s]")
         clock = now
 
-    t = data.load(*files, cfg["data"]["last_day"])
+    t = data.load(*files, data.last_day("Small" if a.toy else a.set, cfg))
     took("load")
     for k, v in t.notes.items():
         print(f"  {k}: {v:,}")
@@ -48,6 +48,9 @@ def main():
         desk.evening(day, found, rank.score_day(t, day, found, cfg))
         everything += found
     opened = desk.opened
+    print(f"  loop searches cut short: {t.notes['loop searches cut short']:,} of {len(t):,}")
+    if not a.toy:
+        rank.warn_if_seen(a.set, cfg)
     took("find, rank and open cases")
     print("  rules behind the opened cases:", dict(Counter(r for c in opened for r in c.rules)))
     for label, chosen in (("every case", everything),

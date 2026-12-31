@@ -23,6 +23,14 @@ CURRENCY = pl.Enum(["US Dollar", "Euro", "Yuan", "Yen", "Rupee", "Ruble", "UK Po
                     "Bitcoin"])
 
 
+def last_day(name, cfg):
+    """The last day of normal activity depends on the size of the dataset, e.g. LI-Medium."""
+    size = name.split("-")[-1]
+    if size not in cfg["data"]["last_day"]:
+        raise ValueError(f"Add the last normal day for {size} datasets to config.toml")
+    return cfg["data"]["last_day"][size]
+
+
 @dataclass
 class Transfers:
     ts: np.ndarray          # minutes since 1970, ascending

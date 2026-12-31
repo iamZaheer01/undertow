@@ -1,0 +1,7 @@
+These files hold cases built from the IBM synthetic anti-money-laundering data (LI-Medium).
+Every account and payment is made up. No real person or bank is in them.
+
+Source:  https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml
+Licence: Community Data License Agreement, Sharing, Version 1.0 (https://cdla.dev/sharing-1-0/)
+
+The code that made these files is under the MIT licence. These files stay under the licence above.

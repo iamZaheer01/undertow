@@ -16,7 +16,10 @@ NAMES = [
 ]
 
 
-def table(t, day, found, recent_days=4, giveaway=False):
+RECENT_DAYS = 4
+
+
+def table(t, day, found, recent_days=RECENT_DAYS, giveaway=False):
     """One row per case, one column per name in NAMES (plus the ACH share if `giveaway`)."""
     k = len(found)
     if k == 0:

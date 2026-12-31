@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case desk, Undertow</title>
+<meta name="description" content="Review the money-laundering cases a model opened each day, and see how much of each ring they show.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#case">Skip to the case</a>
+<header class="nav">
+  <div class="nav__in">
+    <a class="brand" href="./" aria-label="Undertow, front page"><svg class="mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17"/><path d="M6 13.5c3.7-4 7.3-4 11 0s7.3 4 11 0"/><path class="mark__under" d="M6 21.5c3.7 4 7.3 4 11 0s7.3-4 11 0"/></svg><span>Undertow</span></a>
+    <nav aria-label="Main">
+      <a href="./#results">Results</a>
+      <a href="./#shapes">Patterns</a>
+      <a href="./#try">Try a case</a>
+    </nav>
+    <a class="btn btn--quiet nav__code" href="https://github.com/iamZaheer01/undertow">Code</a>
+    
+  </div>
+</header>
+<main class="desk" id="desk">
+  <section class="queue" aria-labelledby="queue-title">
+    <div class="days">
+      <button type="button" class="btn btn--quiet btn--round" id="day-back" aria-label="Previous day"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <label class="visually-hidden" for="day">Day</label>
+      <select id="day" name="day"></select>
+      <button type="button" class="btn btn--quiet btn--round" id="day-next" aria-label="Next day"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    </div>
+    <div class="queue__head">
+      <h2 id="queue-title">Cases</h2>
+      <p class="small" id="progress" aria-live="polite"></p>
+    </div>
+    <div class="switch switch--plain" role="group" aria-label="Show cases by status" id="filter"></div>
+    <div id="queue"></div>
+    <p class="small keep" id="keep"></p>
+  </section>
+  <article class="case" id="case" tabindex="-1"></article>
+</main>
+<noscript><p class="strip">The case desk needs JavaScript to load cases.</p></noscript>
+</body>
+</html>

@@ -17,7 +17,8 @@ def _until(t, a, b):
 
 def days(t, cfg):
     """Yield (day, every case that could be opened that evening), before any ranking."""
-    loops, _ = rules.cycles(t, cfg["cycle"])  # a loop becomes visible on the day it closes
+    # A loop becomes visible on the day it closes.
+    loops, t.notes["loop searches cut short"] = rules.cycles(t, cfg["cycle"])
     loops_on = {}
     for h in loops:
         loops_on.setdefault(int(t.ts[h.rows[-1]] // DAY), []).append(h)

@@ -3,40 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Undertow case desk</title>
-<meta name="description" content="Review the money-laundering cases a model opened each day, and see how much of each ring they show.">
+<title>Undertow: see the whole laundering ring</title>
+<meta name="description" content="Undertow opens money-laundering cases, then shows how much of each ring the case missed. Try 800 cases on synthetic bank data.">
+<meta property="og:title" content="Undertow: see the whole laundering ring">
+<meta property="og:description" content="Money-laundering cases you can work through yourself, and what each one missed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://iamzaheer01.github.io/undertow/">
+<meta property="og:image" content="https://iamzaheer01.github.io/undertow/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600&family=Red+Hat+Text:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css">
-<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="home.css">
+<script type="module" src="home.js"></script>
 </head>
 <body>
-<a class="skip" href="#case">Skip to the case</a>
-<header class="bar">
-  <div class="bar__in">
-    <a class="wordmark" href="./" aria-label="Undertow, start page">Undertow</a>
-    <div class="days">
-      <button type="button" class="btn btn--square" id="day-back" aria-label="Previous day"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-      <label class="visually-hidden" for="day">Day</label>
-      <select id="day" name="day"></select>
-      <button type="button" class="btn btn--square" id="day-next" aria-label="Next day"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-    </div>
-    <p class="bar__note" id="about"></p>
+<a class="skip" href="#main">Skip to the page</a>
+<p class="strip">Every account and payment here is made up. <a href="#limits">What that means</a></p>
+<header class="nav">
+  <div class="nav__in">
+    <a class="brand" href="./" aria-label="Undertow, front page"><svg class="mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17"/><path d="M6 13.5c3.7-4 7.3-4 11 0s7.3 4 11 0"/><path class="mark__under" d="M6 21.5c3.7 4 7.3 4 11 0s7.3-4 11 0"/></svg><span>Undertow</span></a>
+    <nav aria-label="Main">
+      <a href="#results">Results</a>
+      <a href="#shapes">Patterns</a>
+      <a href="#try">Try a case</a>
+    </nav>
+    <a class="btn btn--quiet nav__code" href="https://github.com/iamZaheer01/undertow">Code</a>
+    <a class="btn btn--primary" href="desk.html">Open the desk</a>
   </div>
 </header>
-<main class="desk" id="desk">
-  <section class="queue" aria-labelledby="queue-title">
-    <div class="queue__head">
-      <h2 id="queue-title">Cases</h2>
-      <p class="small" id="progress" aria-live="polite"></p>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <h1 id="hero-title">See the whole laundering ring</h1>
+      <p class="lead">Undertow opens a case, then shows what the case missed.</p>
+      <p class="hero__act"><a class="btn btn--primary btn--big" href="desk.html">Open the case desk</a></p>
     </div>
-    <div class="filter" role="group" aria-label="Show cases by status" id="filter"></div>
-    <div id="queue"></div>
+    <figure class="stage" id="hero" aria-label="A real case from the project">
+      <div class="stage__top">
+        <div class="switch" role="group" aria-label="What to show" id="hero-switch">
+          <button type="button" aria-pressed="true">The case</button>
+          <button type="button" aria-pressed="false">The whole ring</button>
+        </div>
+        <p class="stage__say" id="hero-say" aria-live="polite"></p>
+      </div>
+      <div class="stage__map" id="hero-map"></div>
+      <figcaption class="stage__foot">
+        <button type="button" class="btn btn--quiet" id="hero-play">Replay</button>
+        <span id="hero-now"></span>
+      </figcaption>
+    </figure>
   </section>
-  <article class="case" id="case" tabindex="-1"></article>
+
+  <section class="band" id="results" aria-labelledby="results-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="results-title">How much of a ring one case shows</h2>
+        <p>The average share of a ring’s accounts found in its best case. Tested once, on 366 rings the model had never seen.</p>
+        <div class="switch switch--plain" role="group" aria-label="Cases opened each day" id="load">
+          <button type="button" aria-pressed="true" data-n="50">50 cases a day</button>
+          <button type="button" aria-pressed="false" data-n="140">140 cases a day</button>
+        </div>
+      </div>
+      <ol class="bars" id="bars" aria-live="polite"></ol>
+    </div>
+  </section>
+
+  <section class="band" id="shapes" aria-labelledby="shapes-title">
+    <div class="wrap">
+      <h2 id="shapes-title">Three shapes dirty money makes</h2>
+      <p class="shapes__say">Three cases from the desk, picked because they are clear.</p>
+      <div class="shapes" id="shape-cards"></div>
+    </div>
+  </section>
+
+  <section class="band band--deep" id="try" aria-labelledby="try-title">
+    <div class="wrap">
+      <h2 id="try-title">Laundering or not? You decide</h2>
+      <div id="quiz" class="quiz"></div>
+    </div>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">28.8 million payments, 800 cases</h2>
+      <ol class="funnel">
+        <li><strong>28,751,258</strong><span>payments over 16 days, replayed one evening at a time</span></li>
+        <li><strong>1,647,209</strong><span>possible cases found by three simple rules</span></li>
+        <li><strong>800</strong><span>opened, 50 each evening, picked by the model</span></li>
+        <li><strong>248</strong><span>held real laundering</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band band--pale" id="limits" aria-labelledby="limits-title">
+    <div class="wrap split">
+      <h2 id="limits-title">What it still gets wrong</h2>
+      <ul class="limits">
+        <li><strong>69%</strong><span>of the cases it opened were false alarms.</span></li>
+        <li><strong>208</strong><span>of the 366 rings were never touched at 50 cases a day.</span></li>
+        <li><strong>0</strong><span>real customers. IBM made this data with a simulator, so a real bank could look very different.</span></li>
+      </ul>
+    </div>
+  </section>
 </main>
-<noscript><p class="noscript">The case desk needs JavaScript to load cases.</p></noscript>
+<footer class="foot">
+  <div class="wrap foot__in">
+    <p class="foot__mast" aria-hidden="true">Undertow</p>
+    <ul>
+      <li><a href="desk.html">Case desk</a></li>
+      <li><a href="https://github.com/iamZaheer01/undertow">Code on GitHub</a></li>
+      <li><a href="https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml">IBM’s synthetic data</a></li>
+      <li><a href="data/LICENSE.txt">Data licence</a></li>
+    </ul>
+    <p>A student project by Mohammad Zaheer Shaik. Not a bank, and not connected to one.</p>
+  </div>
+</footer>
+<noscript><p class="strip">The maps and the case desk need JavaScript.</p></noscript>
 </body>
 </html>

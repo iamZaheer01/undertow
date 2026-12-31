@@ -47,6 +47,9 @@ def main():
                 scores = rank.score_day(t, day, found, team[0].cfg)
                 for desk in team:
                     desk.evening(day, found, scores)
+    print(f"loop searches cut short: {t.notes['loop searches cut short']:,} of {len(t):,}")
+    for path in a.configs:
+        rank.warn_if_seen(a.set, tomllib.loads(Path(path).read_text(encoding="utf-8")))
     desks = {path: team for group in desks.values() for path, team in group.items()}
     for i, n in enumerate(a.per_day):
         print(f"\n=== {n} cases a day ===")

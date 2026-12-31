@@ -126,11 +126,16 @@ How it was chosen:
 | LightGBM, fans from 3 partners | 43.0% | 34.3% |
 | Cheating: from 5 partners, and shown the payment format | 40.1% | 34.2% |
 
+Every model in this table was trained on HI-Small only. The final one was then trained on HI-Small and LI-Small.
+Four partners did best on LI-Small and three did best on HI-Small, so that choice is not a proven one.
+
 Most of the gain comes from the wider net. Small fans and two-hop loops swamped the red flags, but the model can
 sort them. It mostly looks at the typical amount, the number of partners and whether each is paid only once.
 
 Limits:
-- 189 of 366 rings were never touched. Bipartite rings (0-1%) and random chains (3%) stay almost invisible.
+- Biggest first has neither growing cases nor the wider net, so it is a floor, not a like-for-like rival.
+- LI-Medium is now used up. The next final test needs HI-Medium.
+- 189 of 366 rings were never touched at 140 cases a day, and 208 at 50. Bipartite rings (0-1%) and random chains (3%) stay almost invisible.
 - About two thirds of the 50 daily cases still hold no laundering.
 - All the datasets come from the same IBM generator. This shows the model carries over to a new simulated bank, not
   to a real one.
@@ -144,10 +149,21 @@ Limits:
       The paper's best F1 on HI-Small is 63.23% (per transfer, so not the same score as ours)
 - [x] **6. Case screen:** the ring drawn as a graph, why the case opened, and its status. SQLite instead of the
   planned PostgreSQL: one user on one computer, and nothing extra to install
-- [ ] **7. Publish:** results and limits are public. The live demo is still to come
+- [ ] **7. Publish:** results and limits are public, and the site works from plain files. Putting it online is next
 
 ## Decisions
 - **No Neo4j yet.** The search runs in memory with Numba. The case screen did not need it either: a case has at most 100 transfers.
 - **Merge hits only when they mostly overlap.** Merging on any shared transfer put 8,800 of 20,000 made-up
   transfers in one case, which then scored 100% on every ring.
-- **Loop searches have a step limit.** Searches that hit it are counted and printed, never hidden.
+- **Loop searches have a step limit.** Searches that hit it are counted and printed. On LI-Medium that was
+  14,976 of 28,751,258 searches. A loop hiding there would be missed.
+
+## Checked after publishing
+- **Reasons were wrong on some cases.** 248 of the 850 sentences checked on the 800 cases did not match their payments:
+  overlapping loops described as one loop, two central accounts described as one, and payments counted as the central
+  account's when they were not. The scores were never affected.
+  Each number is now counted from the case, and a test recounts them all.
+- **Training and test data do not overlap.** No ring payment and no ring account from HI-Small or LI-Small is in
+  LI-Medium.
+- **A growing case can change its centre.** In 9 of 484 cases another account became the busiest one, and the case then
+  followed that. Holding the first centre changed the development scores by 0.1 points, so it was left alone.

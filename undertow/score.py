@@ -1,4 +1,7 @@
-"""Compare opened cases with the known rings. The only module that reads the answers."""
+"""Compare opened cases with the known rings.
+
+Only this, training and the export read the answers.
+"""
 
 from dataclasses import dataclass
 

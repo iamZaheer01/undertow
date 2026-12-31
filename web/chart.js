@@ -204,7 +204,8 @@ function contour({ f, cols, rows }, level) {
 export class Chart {
   constructor(svg, onPick) {
     this.svg = svg;
-    this.onPick = onPick;
+    this.onPick = onPick; // without it the map is only a picture
+    this.at_key = null; // the account the keyboard is on
     this.watch = new ResizeObserver(() => this.data && this.draw());
     this.watch.observe(svg.parentElement);
   }
@@ -212,16 +213,18 @@ export class Chart {
   stop() { this.watch.disconnect(); }
 
   /* data: { accounts, hub, pays, at, later:Set, bad:Set|null, missedFrom, missedPays }
-     view: { upTo, picked } */
+     view: { upTo, picked, flow, plain }. flow: show the money moving. plain: no account numbers. */
   show(data, view) { this.data = data; this.view = view; this.draw(); }
 
   draw() {
     const { accounts, hub, pays, at, later, bad, missedPays } = this.data;
-    const { upTo, picked } = this.view;
-    const w = this.svg.parentElement.clientWidth, h = this.svg.parentElement.clientHeight;
+    const { upTo, picked = null, flow, plain } = this.view;
+    const box = this.svg.parentElement;
+    if (!box) return; // taken off the page
+    const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     const small = w < 520;
-    const px = (p) => ({ x: w / 2 + p.x * (w / 2 - (small ? 40 : 74)), y: h / 2 + p.y * (h / 2 - 34) });
+    const px = (p) => ({ x: w / 2 + p.x * (w / 2 - (plain ? 22 : small ? 40 : 74)), y: h / 2 + p.y * (h / 2 - (plain ? 22 : 34)) });
     const spots = at.map(px);
     this.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
 
@@ -278,6 +281,7 @@ export class Chart {
       if (picked !== null && e.a !== picked && e.b !== picked) cls.push("dim");
       lines.append(el("g", { class: cls.join(" ") },
         el("path", { d: `M${c.p.x} ${c.p.y}Q${m.x} ${m.y} ${base.x} ${base.y}`, "stroke-width": wide.toFixed(2) }),
+        ...(flow ? [el("path", { class: "flow", d: `M${c.p.x} ${c.p.y}Q${m.x} ${m.y} ${base.x} ${base.y}`, "stroke-width": (wide + 2.6).toFixed(2) })] : []),
         el("path", { class: "head", d: `M${tip.x} ${tip.y}L${base.x - uy * side} ${base.y + ux * side}L${base.x + uy * side} ${base.y - ux * side}Z` })));
     }
 
@@ -289,7 +293,7 @@ export class Chart {
       if (e.seen) seen.add(e.a).add(e.b);
     }
     const marks = el("g");
-    const labelAll = accounts.length <= (small ? 14 : 30);
+    const labelAll = !plain && accounts.length <= (small ? 14 : 30);
     const taken = [];
     const order = spots.map((_, i) => i).sort((a, b) => (b === picked) - (a === picked) || (b === hub) - (a === hub) || a - b);
     order.forEach((i) => {
@@ -303,7 +307,7 @@ export class Chart {
       else if (picked !== null && !near.has(i)) cls.push("dim");
       const code = accounts[i].split("_").pop();
       const g = el("g", { class: cls.join(" ") }, el("circle", { class: "hit", cx: p.x, cy: p.y, r: 14 }), el("circle", { class: "dot", cx: p.x, cy: p.y, r }));
-      if (labelAll || i === hub || i === picked) {
+      if (labelAll || (!plain && (i === hub || i === picked))) {
         const right = p.x >= w / 2 - 2, middle = i === hub || Math.abs(p.x - w / 2) < w * 0.12;
         const text = middle
           ? { x: p.x, y: p.y + (p.y < h / 2 - 4 ? -r - 7 : r + 15), "text-anchor": "middle" }
@@ -316,9 +320,44 @@ export class Chart {
         if (!hits || i === picked) { taken.push(box); g.append(el("text", text, shown)); }
       }
       g.append(el("title", {}, `Account ${code}`));
-      g.addEventListener("click", () => this.onPick(i === picked ? null : i));
+      if (this.onPick) {
+        g.setAttribute("role", "button");
+        g.setAttribute("aria-pressed", String(i === picked));
+        g.setAttribute("aria-label", `Account ${code}${i === hub ? ", the central one" : ""}${missed ? ", missed by the case" : ""}`);
+        g.setAttribute("tabindex", i === (spots[this.at_key] ? this.at_key : hub) ? "0" : "-1");
+        g.dataset.i = i;
+        g.addEventListener("click", () => { this.at_key = i; this.onPick(i === picked ? null : i); });
+        g.addEventListener("keydown", (e) => this.key(e, i, spots));
+      }
       marks.append(g);
     });
+    const held = this.svg.contains(document.activeElement);
     this.svg.replaceChildren(depth, lines, marks);
+    if (held) this.focus(this.at_key ?? hub);
+  }
+
+  focus(i) { this.svg.querySelector(`[data-i="${i}"]`)?.focus({ preventScroll: true }); }
+
+  // One tab stop for the whole map. The arrow keys move to the nearest account in that direction.
+  key(e, i, spots) {
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      this.at_key = i;
+      this.onPick(i === this.view.picked ? null : i);
+    } else if (way) {
+      e.preventDefault();
+      let best = null, least = Infinity;
+      spots.forEach((p, k) => {
+        const along = (p.x - spots[i].x) * way[0] + (p.y - spots[i].y) * way[1];
+        const off = Math.abs((p.x - spots[i].x) * way[1]) + Math.abs((p.y - spots[i].y) * way[0]);
+        if (k !== i && along > 1 && along + 2 * off < least) { least = along + 2 * off; best = k; }
+      });
+      if (best === null) return;
+      this.svg.querySelector(`[data-i="${i}"]`)?.setAttribute("tabindex", "-1");
+      this.at_key = best;
+      this.svg.querySelector(`[data-i="${best}"]`)?.setAttribute("tabindex", "0");
+      this.focus(best);
+    }
   }
 }
