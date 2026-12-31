@@ -1,0 +1,17 @@
+LI-Small, days 1-10: 6,119,424 transfers, 3,428 laundering
+
+configs/step3.toml: best case 13.5% (95% range 7.8% to 19.7%), gain over the first +0.0% (+0.0% to +0.0%)
+  105 rings, 18 touched, focus 81% when touched; 30 of 500 cases hold laundering; 202 of 9,194 transfers read are laundering
+  bipartite 0%, cycle 25%, fan-in 24%, fan-out 13%, gather-scatter 34%, random 0%, scatter-gather 28%, stack 0%
+
+config.toml: best case 15.2% (95% range 9.0% to 22.0%), gain over the first +1.7% (+0.6% to +3.2%)
+  105 rings, 19 touched, focus 66% when touched; 29 of 500 cases hold laundering; 239 of 13,019 transfers read are laundering
+  bipartite 0%, cycle 25%, fan-in 27%, fan-out 16%, gather-scatter 37%, random 0%, scatter-gather 34%, stack 0%
+
+configs/step1.toml: best case 4.1% (95% range 1.1% to 7.8%), gain over the first -9.4% (-15.0% to -4.5%)
+  105 rings, 9 touched, focus 46% when touched; 16 of 500 cases hold laundering; 46 of 17,401 transfers read are laundering
+  bipartite 2%, cycle 25%, fan-in 0%, fan-out 1%, gather-scatter 8%, random 0%, scatter-gather 0%, stack 0%
+
+real	1m17.641s
+user	0m0.015s
+sys	0m0.076s

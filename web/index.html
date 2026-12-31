@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undertow case desk</title>
+<meta name="description" content="Review the money-laundering cases a model opened each day, and see how much of each ring they show.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600&family=Red+Hat+Text:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#case">Skip to the case</a>
+<header class="bar">
+  <div class="bar__in">
+    <a class="wordmark" href="./" aria-label="Undertow, start page">Undertow</a>
+    <div class="days">
+      <button type="button" class="btn btn--square" id="day-back" aria-label="Previous day"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <label class="visually-hidden" for="day">Day</label>
+      <select id="day" name="day"></select>
+      <button type="button" class="btn btn--square" id="day-next" aria-label="Next day"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    </div>
+    <p class="bar__note" id="about"></p>
+  </div>
+</header>
+<main class="desk" id="desk">
+  <section class="queue" aria-labelledby="queue-title">
+    <div class="queue__head">
+      <h2 id="queue-title">Cases</h2>
+      <p class="small" id="progress" aria-live="polite"></p>
+    </div>
+    <div class="filter" role="group" aria-label="Show cases by status" id="filter"></div>
+    <div id="queue"></div>
+  </section>
+  <article class="case" id="case" tabindex="-1"></article>
+</main>
+<noscript><p class="noscript">The case desk needs JavaScript to load cases.</p></noscript>
+</body>
+</html>

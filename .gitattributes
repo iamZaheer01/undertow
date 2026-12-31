@@ -1,0 +1,2 @@
+# LightGBM reads these by byte position, so line endings must never change
+models/*.txt -text

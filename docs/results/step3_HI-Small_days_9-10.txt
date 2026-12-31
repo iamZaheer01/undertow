@@ -1,0 +1,9 @@
+final: days 9-10, 50 cases a day, at most 100 transfers each
+
+biggest: best case 9.8% (95% range 5.5% to 14.5%), gain over biggest +0.0% (+0.0% to +0.0%)
+  141 rings, 20 touched; 15 of 100 cases hold laundering; 63 of 4,350 transfers read are laundering
+  bipartite 0%, cycle 38%, fan-in 7%, fan-out 9%, gather-scatter 6%, random 7%, scatter-gather 6%, stack 0%
+
+flags_usd: best case 24.8% (95% range 18.8% to 31.1%), gain over biggest +15.0% (+9.9% to +20.4%)
+  141 rings, 46 touched; 33 of 100 cases hold laundering; 235 of 1,714 transfers read are laundering
+  bipartite 0%, cycle 38%, fan-in 51%, fan-out 22%, gather-scatter 27%, random 7%, scatter-gather 41%, stack 0%

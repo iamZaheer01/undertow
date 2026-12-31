@@ -1,0 +1,51 @@
+# The first version: biggest cases first, frozen once opened
+# Kept so its results can be repeated. The current settings are in ../config.toml.
+
+# Every threshold lives here. These are starting guesses: tune them on the
+# validation days only, never on the test days.
+
+[data]
+# After this day normal activity stops: 655 of the 1,108 later transfers are laundering,
+# against about 1 in 1,000 before. The date would give the answer away, so they are dropped.
+last_day = "2022-09-10"
+
+[fan_in]              # many accounts paying one account
+window_hours = 96
+min_accounts = 8
+
+[fan_out]             # one account paying many accounts
+window_hours = 96
+min_accounts = 8
+
+[cycle]               # money that comes back to where it started
+window_hours = 240
+min_hops = 3
+max_hops = 10
+amount_tolerance = 0.30     # each leg within 30% of the first leg, in USD
+max_steps_per_start = 20000  # searches that hit this are counted and reported
+
+[cases]
+per_day = 50          # how many cases the team can open each day
+ranking = "biggest"
+max_transfers = 100   # nobody can read a bigger case, so it cannot be opened
+merge_overlap = 0.5   # merge two hits that share this much of the smaller one
+
+[cases.weights]       # used only by the "biggest" ranking, the baseline to beat
+cycle = 3.0
+fan_in = 1.0
+fan_out = 1.0
+
+[flags]               # red flags, one point each. Set by looking at days 1-6 only.
+loop_points = 4       # a loop outranks any fan
+min_usd_median = 5000
+fan_out_once_each = 0.7       # paid once each, not regular suppliers or staff
+fan_out_max_spread = 2.0      # amounts look alike (log scale, middle half)
+fan_in_partner_activity = 5   # the senders are busy accounts, not one-off customers
+fan_in_min_days = 2.0         # arrives over days, not in one batch
+
+[grow]                # what an open case adds each evening
+follow_hours = 0      # keep adding the hub's transfers for this long after the case's first one. 0 = off
+both_ways = false     # follow the hub's payments in both directions
+next_door = 0         # add an account linked to at least this many of the case's partners. 0 = off
+next_door_hours = 96
+next_door_min_usd = 1000

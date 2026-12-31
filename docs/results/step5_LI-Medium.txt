@@ -1,0 +1,33 @@
+LI-Medium, days 1-16: 28,751,258 transfers, 15,263 laundering
+
+=== 140 cases a day ===
+
+configs/step4.toml: best case 19.9% (95% range 16.2% to 23.7%), gain over the first +0.0% (+0.0% to +0.0%)
+  366 rings, 93 touched, focus 67% when touched; 185 of 2240 cases hold laundering; 1,028 of 52,248 transfers read are laundering
+  bipartite 0%, cycle 34%, fan-in 39%, fan-out 24%, gather-scatter 28%, random 3%, scatter-gather 33%, stack 2%
+
+config.toml: best case 40.5% (95% range 36.0% to 45.0%), gain over the first +20.6% (+16.6% to +24.7%)
+  366 rings, 177 touched, focus 57% when touched; 369 of 2240 cases hold laundering; 1,547 of 57,877 transfers read are laundering
+  bipartite 1%, cycle 50%, fan-in 55%, fan-out 56%, gather-scatter 55%, random 3%, scatter-gather 71%, stack 27%
+
+configs/step1.toml: best case 6.7% (95% range 4.4% to 9.1%), gain over the first -13.2% (-16.4% to -10.1%)
+  366 rings, 36 touched, focus 61% when touched; 63 of 2240 cases hold laundering; 202 of 76,131 transfers read are laundering
+  bipartite 0%, cycle 33%, fan-in 4%, fan-out 3%, gather-scatter 5%, random 3%, scatter-gather 6%, stack 2%
+
+=== 50 cases a day ===
+
+configs/step4.toml: best case 14.9% (95% range 11.7% to 18.3%), gain over the first +0.0% (+0.0% to +0.0%)
+  366 rings, 70 touched, focus 76% when touched; 99 of 800 cases hold laundering; 719 of 15,752 transfers read are laundering
+  bipartite 0%, cycle 33%, fan-in 19%, fan-out 22%, gather-scatter 19%, random 3%, scatter-gather 23%, stack 2%
+
+config.toml: best case 37.3% (95% range 32.8% to 41.8%), gain over the first +22.4% (+18.4% to +26.6%)
+  366 rings, 158 touched, focus 62% when touched; 248 of 800 cases hold laundering; 1,397 of 19,060 transfers read are laundering
+  bipartite 0%, cycle 47%, fan-in 54%, fan-out 53%, gather-scatter 52%, random 3%, scatter-gather 66%, stack 21%
+
+configs/step1.toml: best case 5.9% (95% range 3.7% to 8.2%), gain over the first -9.1% (-11.8% to -6.5%)
+  366 rings, 30 touched, focus 65% when touched; 47 of 800 cases hold laundering; 161 of 20,389 transfers read are laundering
+  bipartite 0%, cycle 33%, fan-in 4%, fan-out 1%, gather-scatter 5%, random 3%, scatter-gather 3%, stack 2%
+
+real	5m8.038s
+user	0m0.000s
+sys	0m0.015s
