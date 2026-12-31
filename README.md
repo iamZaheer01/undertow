@@ -1,5 +1,7 @@
 # Undertow
 
+[![Tests](https://github.com/iamZaheer01/undertow/actions/workflows/site.yml/badge.svg?branch=main)](https://github.com/iamZaheer01/undertow/actions/workflows/site.yml)
+
 **When a money-laundering alert fires, how much of the ring does the investigator actually see?**
 
 **[Open the live site](https://iamzaheer01.github.io/undertow/)** and work through 800 cases in your browser.
