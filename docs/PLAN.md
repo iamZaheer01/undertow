@@ -149,7 +149,7 @@ Limits:
       The paper's best F1 on HI-Small is 63.23% (per transfer, so not the same score as ours)
 - [x] **6. Case screen:** the ring drawn as a graph, why the case opened, and its status. SQLite instead of the
   planned PostgreSQL: one user on one computer, and nothing extra to install
-- [ ] **7. Publish:** results and limits are public, and the site works from plain files. Putting it online is next
+- [x] **7. Publish:** results and limits are public, and the site is live at https://iamzaheer01.github.io/undertow/
 
 ## Decisions
 - **No Neo4j yet.** The search runs in memory with Numba. The case screen did not need it either: a case has at most 100 transfers.

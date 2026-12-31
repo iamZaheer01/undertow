@@ -2,6 +2,8 @@
 
 **When a money-laundering alert fires, how much of the ring does the investigator actually see?**
 
+**[Open the live site](https://iamzaheer01.github.io/undertow/)** and work through 800 cases in your browser.
+
 Most projects score each transfer as right or wrong. An investigator doesn't work that way: they open a
 case and try to understand a group of accounts. If a ring has 12 accounts and the case shows 3, the alert
 was "correct" and the case still failed. Undertow measures that.
